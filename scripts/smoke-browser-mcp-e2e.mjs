@@ -15,6 +15,9 @@ const clickTargetUrl =
   process.env.BROWSER_MCP_SMOKE_CLICK_URL ??
   "https://www.iana.org/help/example-domains";
 const shouldTestRecovery = process.env.BROWSER_MCP_SMOKE_RECOVERY !== "0";
+const serverCommand =
+  process.env.BROWSER_MCP_SMOKE_SERVER_COMMAND ??
+  "./scripts/run-codex-browser-mcp.sh";
 
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -180,8 +183,8 @@ function findLearnMoreRef(snapshotText) {
 }
 
 const transport = new StdioClientTransport({
-  command: "node",
-  args: ["dist/index.js"],
+  command: serverCommand,
+  args: [],
   cwd: process.cwd(),
   stderr: "pipe",
 });
@@ -202,6 +205,7 @@ try {
     "browser_navigate",
     "browser_snapshot",
     "browser_click",
+    "browser_health",
   ];
   for (const requiredTool of requiredTools) {
     if (!toolNames.includes(requiredTool)) {

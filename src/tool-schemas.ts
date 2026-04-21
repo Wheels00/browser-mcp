@@ -109,3 +109,11 @@ export const ScreenshotTool = z.object({
   description: z.literal("Capture a PNG screenshot of the current page."),
   arguments: emptyArguments,
 });
+
+export const HealthTool = z.object({
+  name: z.literal("browser_health"),
+  description: z.literal(
+    "Report Browser MCP server and dedicated Chrome health without launching the browser.",
+  ),
+  arguments: emptyArguments,
+});
