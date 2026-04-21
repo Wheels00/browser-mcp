@@ -82,8 +82,9 @@ export async function createServerWithTools(options: Options): Promise<Server> {
     return { contents };
   });
 
+  const closeServer = server.close.bind(server);
   server.close = async () => {
-    await server.close();
+    await closeServer();
     await wss.close();
     await context.close();
   };

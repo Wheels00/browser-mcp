@@ -1,9 +1,11 @@
 import { WebSocketServer } from "ws";
 
-import { mcpConfig } from "@repo/config/mcp.config";
-import { wait } from "@repo/utils";
-
+import { mcpConfig } from "@/config";
 import { isPortInUse, killProcessOnPort } from "@/utils/port";
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export async function createWebSocketServer(
   port: number = mcpConfig.defaultWsPort,

@@ -1,6 +1,6 @@
 import { zodToJsonSchema } from "zod-to-json-schema";
 
-import { GetConsoleLogsTool, ScreenshotTool } from "@repo/types/mcp/tool";
+import { GetConsoleLogsTool, ScreenshotTool } from "@/tool-schemas";
 
 import { Tool } from "./tool";
 
@@ -11,7 +11,7 @@ export const getConsoleLogs: Tool = {
     inputSchema: zodToJsonSchema(GetConsoleLogsTool.shape.arguments),
   },
   handle: async (context, _params) => {
-    const consoleLogs = await context.sendSocketMessage(
+    const consoleLogs = await context.sendSocketMessage<unknown[]>(
       "browser_get_console_logs",
       {},
     );
@@ -31,7 +31,7 @@ export const screenshot: Tool = {
     inputSchema: zodToJsonSchema(ScreenshotTool.shape.arguments),
   },
   handle: async (context, _params) => {
-    const screenshot = await context.sendSocketMessage(
+    const screenshot = await context.sendSocketMessage<string>(
       "browser_screenshot",
       {},
     );
