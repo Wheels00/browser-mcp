@@ -29,7 +29,7 @@ async function openExtensionPage() {
 }
 
 async function waitForTargets() {
-  const deadline = Date.now() + 15000;
+  const deadline = Date.now() + 45000;
   let lastError;
   let openedExtensionTargetId = null;
   while (Date.now() < deadline) {

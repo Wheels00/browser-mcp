@@ -5,9 +5,11 @@ import { promisify } from "node:util";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { WebSocket } from "ws";
 
 const execFileAsync = promisify(execFile);
 const cdpBase = process.env.BROWSER_MCP_CDP_BASE ?? "http://127.0.0.1:9223";
+const mcpWsUrl = process.env.BROWSER_MCP_WS_URL ?? "ws://127.0.0.1:9009";
 const targetUrl = process.env.BROWSER_MCP_SMOKE_URL ?? "https://example.org/";
 const clickTargetUrl =
   process.env.BROWSER_MCP_SMOKE_CLICK_URL ??
@@ -61,11 +63,15 @@ function toolErrorText(result) {
   return textParts.join("\n") || "Tool returned an error";
 }
 
-async function callToolUntilConnected(client, params) {
-  const deadline = Date.now() + 15000;
+async function callToolUntilConnected(
+  client,
+  params,
+  { deadlineMs = 70000, timeoutMs = 60000 } = {},
+) {
+  const deadline = Date.now() + deadlineMs;
   let lastError = "";
   while (Date.now() < deadline) {
-    const result = await client.callTool(params, undefined, { timeout: 20000 });
+    const result = await client.callTool(params, undefined, { timeout: timeoutMs });
     const errorText = toolErrorText(result);
     if (!errorText) return result;
     lastError = errorText;
@@ -75,6 +81,80 @@ async function callToolUntilConnected(client, params) {
     await sleep(1000);
   }
   throw new Error(`Timed out waiting for Browser MCP extension connection: ${lastError}`);
+}
+
+async function connectMockExtension() {
+  return await new Promise((resolve, reject) => {
+    const ws = new WebSocket(mcpWsUrl);
+    const timeout = setTimeout(() => {
+      ws.close();
+      reject(new Error(`Timed out connecting mock extension to ${mcpWsUrl}`));
+    }, 5000);
+
+    ws.once("open", () => {
+      clearTimeout(timeout);
+      resolve(ws);
+    });
+    ws.once("error", (error) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+  });
+}
+
+async function assertToolsStillAvailable(client, requiredTools) {
+  const tools = await client.listTools();
+  const toolNames = tools.tools.map((tool) => tool.name);
+  for (const requiredTool of requiredTools) {
+    if (!toolNames.includes(requiredTool)) {
+      throw new Error(`Missing expected tool after disconnect: ${requiredTool}`);
+    }
+  }
+}
+
+async function assertMcpTransportSurvivesInFlightBrowserDisconnect(
+  client,
+  requiredTools,
+) {
+  const mockWs = await connectMockExtension();
+  let sawToolRequest = false;
+
+  mockWs.on("message", () => {
+    sawToolRequest = true;
+    mockWs.terminate();
+  });
+
+  await sleep(100);
+
+  let result;
+  try {
+    result = await client.callTool(
+      {
+        name: "browser_snapshot",
+        arguments: {},
+      },
+      undefined,
+      { timeout: 20000 },
+    );
+  } catch (error) {
+    throw new Error(
+      `MCP transport closed instead of returning a structured tool error: ${error}`,
+    );
+  }
+
+  if (!sawToolRequest) {
+    throw new Error("Mock extension did not receive the in-flight tool request");
+  }
+
+  const errorText = toolErrorText(result);
+  if (!errorText) {
+    throw new Error("Expected structured tool error after mock extension closed");
+  }
+  if (!/Browser session disconnected|No connected browser session/i.test(errorText)) {
+    throw new Error(`Unexpected structured tool error: ${errorText}`);
+  }
+
+  await assertToolsStillAvailable(client, requiredTools);
 }
 
 function textContent(result) {
@@ -118,11 +198,12 @@ try {
 
   const tools = await client.listTools();
   const toolNames = tools.tools.map((tool) => tool.name);
-  for (const requiredTool of [
+  const requiredTools = [
     "browser_navigate",
     "browser_snapshot",
     "browser_click",
-  ]) {
+  ];
+  for (const requiredTool of requiredTools) {
     if (!toolNames.includes(requiredTool)) {
       throw new Error(`Missing expected tool: ${requiredTool}`);
     }
@@ -156,6 +237,18 @@ try {
 
   await waitForPageUrlPrefix(clickTargetUrl);
 
+  await assertMcpTransportSurvivesInFlightBrowserDisconnect(
+    client,
+    requiredTools,
+  );
+
+  await callToolUntilConnected(client, {
+    name: "browser_navigate",
+    arguments: { url: targetUrl },
+  });
+
+  await waitForPageUrl(targetUrl);
+
   if (shouldTestRecovery) {
     await execFileAsync("./scripts/quit-browser-mcp-chrome.sh", {
       cwd: process.cwd(),
@@ -170,7 +263,7 @@ try {
   }
 
   console.log(
-    `MCP smoke passed: browser_navigate reached ${targetUrl}; browser_click reached ${clickTargetUrl}; recovery=${shouldTestRecovery}`,
+    `MCP smoke passed: browser_navigate reached ${targetUrl}; browser_click reached ${clickTargetUrl}; transportSurvival=true; recovery=${shouldTestRecovery}`,
   );
 } catch (error) {
   if (stderrChunks.length) {
