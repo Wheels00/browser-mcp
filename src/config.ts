@@ -4,7 +4,7 @@ export const appConfig = {
 };
 
 export const mcpConfig = {
-  defaultWsPort: 8765,
+  defaultWsPort: 9009,
   errors: {
     noConnectedTab: "No connected tab",
   },

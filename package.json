@@ -4,7 +4,11 @@
   "description": "MCP server for browser automation using Browser MCP",
   "author": "Browser MCP",
   "homepage": "https://browsermcp.io",
-  "bugs": "https://github.com/browsermcp/mcp/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Wheels00/browser-mcp.git"
+  },
+  "bugs": "https://github.com/Wheels00/browser-mcp/issues",
   "type": "module",
   "bin": {
     "mcp-server-browsermcp": "dist/index.js"

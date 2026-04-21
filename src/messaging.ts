@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { WebSocket } from "ws";
 
+import { staleClientRoutingMessage } from "@/diagnostics";
+
 type MessageResponseEnvelope<T> = {
   type: "messageResponse";
   payload?: {
@@ -37,7 +39,7 @@ export async function sendSocketMessage<T>(
   options: { timeoutMs?: number } = {},
 ): Promise<T> {
   if (ws.readyState !== WebSocket.OPEN) {
-    throw new Error("No connected browser session.");
+    throw new Error(`No connected browser session. ${staleClientRoutingMessage}`);
   }
 
   const requestId = randomUUID();
@@ -74,7 +76,9 @@ export async function sendSocketMessage<T>(
 
     const handleClose = () => {
       cleanup();
-      reject(new Error("Browser session disconnected."));
+      reject(
+        new Error(`Browser session disconnected. ${staleClientRoutingMessage}`),
+      );
     };
 
     const handleError = (error: Error) => {

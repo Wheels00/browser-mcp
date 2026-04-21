@@ -7,6 +7,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 import { Context } from "@/context";
+import { staleClientRoutingMessage } from "@/diagnostics";
 import type { Resource } from "@/resources/resource";
 import type { Tool } from "@/tools/tool";
 import { createWebSocketServer } from "@/ws";
@@ -16,11 +17,12 @@ type Options = {
   version: string;
   tools: Tool[];
   resources: Resource[];
+  recoverBrowserConnection?: () => Promise<void>;
 };
 
 export async function createServerWithTools(options: Options): Promise<Server> {
-  const { name, version, tools, resources } = options;
-  const context = new Context();
+  const { name, version, tools, resources, recoverBrowserConnection } = options;
+  const context = new Context({ recoverBrowserConnection });
   const server = new Server(
     { name, version },
     {
@@ -53,7 +55,10 @@ export async function createServerWithTools(options: Options): Promise<Server> {
     if (!tool) {
       return {
         content: [
-          { type: "text", text: `Tool "${request.params.name}" not found` },
+          {
+            type: "text",
+            text: `Tool "${request.params.name}" not found in this Browser MCP server instance. ${staleClientRoutingMessage}`,
+          },
         ],
         isError: true,
       };

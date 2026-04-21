@@ -3,6 +3,7 @@ import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { program } from "commander";
 
+import { ensureBrowserReady } from "@/browser-launch";
 import { appConfig } from "@/config";
 import type { Resource } from "@/resources/resource";
 import { createServerWithTools } from "@/server";
@@ -46,6 +47,7 @@ async function createServer(): Promise<Server> {
     version: packageJSON.version,
     tools: snapshotTools,
     resources,
+    recoverBrowserConnection: ensureBrowserReady,
   });
 }
 
@@ -58,6 +60,8 @@ program
   .action(async () => {
     const server = await createServer();
     setupExitWatchdog(server);
+
+    await ensureBrowserReady();
 
     const transport = new StdioServerTransport();
     await server.connect(transport);
