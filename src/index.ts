@@ -61,8 +61,6 @@ program
     const server = await createServer();
     setupExitWatchdog(server);
 
-    await ensureBrowserReady();
-
     const transport = new StdioServerTransport();
     await server.connect(transport);
   });

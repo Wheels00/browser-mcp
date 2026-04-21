@@ -4,7 +4,7 @@ import { mcpConfig } from "@/config";
 import { staleClientRoutingMessage } from "@/diagnostics";
 import { sendSocketMessage } from "@/messaging";
 
-const noConnectionMessage = `No connection to browser extension. Browser MCP should auto-launch the dedicated Chrome profile and connect a tab on server startup. If this keeps failing, run the Browser MCP smoke test or relaunch the dedicated profile, then retry. ${staleClientRoutingMessage}`;
+const noConnectionMessage = `No connection to browser extension. Browser MCP should auto-launch the dedicated Chrome profile when a browser tool is used. If this keeps failing, run the Browser MCP smoke test or relaunch the dedicated profile, then retry. ${staleClientRoutingMessage}`;
 const connectionTimeoutMs = 10_000;
 
 type Options = {
